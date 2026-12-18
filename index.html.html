@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>股海防呆教練｜零股新手的 AI 互動風險健檢室</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --card: #ffffff;
+      --primary: #9e4731;
+      --primary-dark: #7d3624;
+      --text: #222222;
+      --muted: #666666;
+      --border: #e5e0d8;
+      --green: #2e7d32;
+      --yellow: #ed6c02;
+      --red: #d32f2f;
+    }
+    * { box-sizing: border-box; font-family: "PingFang TC", "Microsoft JhengHei", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; }
+    header {
+      background: var(--primary); color: #fff; padding: 20px 24px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.4rem; }
+    header p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.9; }
+    .api-box { display: flex; gap: 8px; align-items: center; }
+    .api-box input {
+      padding: 6px 10px; border-radius: 6px; border: none; font-size: 0.85rem; width: 210px;
+    }
+    .api-status { font-size: 0.8rem; background: rgba(0,0,0,0.2); padding: 4px 10px; border-radius: 20px; }
+    .container {
+      max-width: 1120px; margin: 24px auto; padding: 0 16px;
+      display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 20px;
+    }
+    @media (max-width: 860px) { .container { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--card); border-radius: 12px; padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05); border: 1px solid var(--border); margin-bottom: 20px;
+    }
+    h2 { margin: 0 0 12px; font-size: 1.15rem; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+    .budget-bar {
+      display: flex; justify-content: space-between; background: #faf8f5;
+      padding: 12px 16px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 16px;
+    }
+    .budget-item span { display: block; font-size: 0.8rem; color: var(--muted); }
+    .budget-item strong { font-size: 1.15rem; }
+    .stock-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+    .stock-item {
+      border: 1px solid var(--border); border-radius: 10px; padding: 12px;
+      display: flex; flex-direction: column; justify-content: space-between; background: #fff;
+    }
+    .stock-tag {
+      display: inline-block; font-size: 0.75rem; padding: 2px 8px; border-radius: 4px;
+      background: #f0ebe1; color: #5c4d3c; margin-bottom: 6px; width: fit-content;
+    }
+    .stock-title { font-weight: bold; font-size: 1rem; }
+    .stock-price { font-size: 0.85rem; color: var(--muted); margin: 4px 0 10px; }
+    .btn-row { display: flex; gap: 6px; }
+    button {
+      cursor: pointer; border: none; border-radius: 6px; padding: 7px 12px;
+      font-size: 0.85rem; font-weight: bold; transition: 0.15s;
+    }
+    .btn-add { background: var(--primary); color: #fff; flex: 1; }
+    .btn-add:hover { background: var(--primary-dark); }
+    .btn-add:disabled { background: #ccc; cursor: not-allowed; }
+    .btn-sub { background: #eee; color: #333; }
+    .btn-sub:hover { background: #ddd; }
+    .traffic-light {
+      padding: 14px; border-radius: 10px; margin-bottom: 14px; border-left: 6px solid #ccc; background: #f9f9f9;
+    }
+    .light-green { border-left-color: var(--green); background: #edf7ed; }
+    .light-yellow { border-left-color: var(--yellow); background: #fff4e5; }
+    .light-red { border-left-color: var(--red); background: #fdeded; }
+    .holding-list { margin: 0 0 14px; }
+    .holding-row {
+      display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed var(--border); font-size: 0.9rem;
+    }
+    .sim-box {
+      background: #222; color: #fff; padding: 14px; border-radius: 10px; font-size: 0.9rem;
+    }
+    .sim-box strong { color: #ffb74d; font-size: 1.05rem; }
+    .chat-box {
+      height: 360px; overflow-y: auto; border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px; background: #faf8f5; display: flex; flex-direction: column; gap: 10px;
+    }
+    .msg { max-width: 88%; padding: 10px 14px; border-radius: 12px; font-size: 0.9rem; white-space: pre-wrap; }
+    .msg-ai { background: #fff; border: 1px solid var(--border); align-self: flex-start; }
+    .msg-user { background: var(--primary); color: #fff; align-self: flex-end; }
+    .quick-prompts { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+    .chip {
+      background: #efeae1; color: #4a3f35; font-size: 0.8rem; padding: 5px 10px;
+      border-radius: 16px; border: 1px solid #dfd7c8; cursor: pointer;
+    }
+    .chip:hover { background: #e2d9c8; }
+    .chat-input { display: flex; gap: 8px; }
+    .chat-input input {
+      flex: 1; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem;
+    }
+    .disclaimer {
+      text-align: center; font-size: 0.8rem; color: var(--muted); padding: 16px; border-top: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>股海防呆教練：零股新手的 AI 互動風險健檢室</h1>
+    <p>真金白銀進場前，先用 1 萬元虛擬預算測試風險、用白話文問懂專有名詞</p>
+  </div>
+  <div class="api-box">
+    <input type="password" id="apiKeyInput" placeholder="選填：貼上 Gemini API Key" oninput="updateApiStatus()" />
+    <span class="api-status" id="apiStatus">內建教練模式</span>
+  </div>
+</header>
+
+<div class="container">
+  <div>
+    <div class="card">
+      <h2>① 步驟一：分配你的 10,000 元虛擬零股預算</h2>
+      <div class="budget-bar">
+        <div class="budget-item"><span>初始體驗金</span><strong>NT$ 10,000</strong></div>
+        <div class="budget-item"><span>已投入金額</span><strong id="investedText">NT$ 0</strong></div>
+        <div class="budget-item"><span>剩餘可用預算</span><strong id="remainText" style="color:var(--green)">NT$ 10,000</strong></div>
+      </div>
+      <div class="stock-grid" id="stockGrid"></div>
+    </div>
+
+    <div class="card">
+      <h2>② 步驟二：即時風險紅綠燈與下跌壓力測試</h2>
+      <div class="traffic-light" id="trafficBox">
+        <strong id="trafficTitle">⚪ 尚未配置持股</strong>
+        <p id="trafficDesc" style="margin:6px 0 0; font-size:0.9rem;">請從上方點選「買 1 份」開始建立你的新手投資組合。</p>
+      </div>
+      <div class="holding-list" id="holdingList"></div>
+      <div class="sim-box">
+        <strong>新手防呆壓力測試（假設市場遭遇股災大跌 20%）：</strong><br/>
+        你的帳戶預計會帳面虧損 <strong id="lossText">NT$ 0</strong>。<br/>
+        <span style="font-size:0.82rem; color:#ccc;">思考一下：如果這是你下個月的生活費，這筆虧損會讓你晚上睡不著嗎？</span>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>③ 步驟三：問問 AI 白話文防呆教練</h2>
+      <div class="chat-box" id="chatBox">
+        <div class="msg msg-ai">嗨！我是你的股海防呆教練
+我不報明牌，也不會叫你買哪一支。
+你可以先在左邊點選幾支零股，再按下方按鈕讓我幫你「白話文健檢」，或直接問我任何看不懂的股票名詞！</div>
+      </div>
+
+      <div class="quick-prompts">
+        <span class="chip" onclick="askPreset('請幫我健檢目前的持股組合風險！')">健檢我目前的組合</span>
+        <span class="chip" onclick="askPreset('什麼是 ETF？跟買單一股票差在哪？')">用白話文解釋 ETF</span>
+        <span class="chip" onclick="askPreset('本益比跟殖利率是什麼？新手怎麼看？')">本益比與殖利率是啥</span>
+        <span class="chip" onclick="askPreset('朋友報我一支飆股，我可以全壓嗎？')">朋友報明牌能買嗎</span>
+      </div>
+
+      <div class="chat-input">
+        <input type="text" id="userInput" placeholder="輸入看不懂的名詞或投資疑問..." onkeypress="if(event.key==='Enter') sendMessage()" />
+        <button class="btn-add" style="flex:0 0 auto;" onclick="sendMessage()">發送</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="disclaimer">
+  教育展示聲明：本網站僅供課程專題展示與基礎金融素養教育使用，所有股價為教學範例模擬值，不構成任何投資建議或買賣推介。
+</div>
+
+<script>
+  const stocks = [
+    { id: '2330', name: '台積電 (零股範例)', tag: '半導體龍頭｜單一科技股', price: 1000, unit: 2 },
+    { id: '0050', name: '元大台灣50 (零股範例)', tag: '市值型 ETF｜一籃子股票', price: 200, unit: 10 },
+    { id: '00878', name: '國泰永續高股息 (範例)', tag: '高股息 ETF｜穩健配息', price: 22, unit: 100 },
+    { id: '2884', name: '玉山金 (零股範例)', tag: '金融股｜景氣循環', price: 28, unit: 100 }
+  ];
+
+  const portfolio = {};
+  const MAX_BUDGET = 10000;
+
+  function renderStocks() {
+    const grid = document.getElementById('stockGrid');
+    grid.innerHTML = '';
+    const invested = getInvested();
+    for (let i = 0; i < stocks.length; i++) {
+      const s = stocks[i];
+      const batchCost = s.price * s.unit;
+      const qty = portfolio[s.id] || 0;
+      const canBuy = (invested + batchCost) <= MAX_BUDGET;
+      const card = document.createElement('div');
+      card.className = 'stock-item';
+      card.innerHTML = '<div><span class="stock-tag">' + s.tag + '</span><div class="stock-title">' + s.name + '</div><div class="stock-price">範例價 $' + s.price + ' × ' + s.unit + '股 = <strong>$' + batchCost.toLocaleString() + '</strong></div></div><div class="btn-row"><button class="btn-add" onclick="changeQty(\'' + s.id + '\', 1)" ' + (canBuy ? '' : 'disabled') + '>+ 買 1 份 (' + qty + ')</button><button class="btn-sub" onclick="changeQty(\'' + s.id + '\', -1)" ' + (qty > 0 ? '' : 'disabled') + '>-</button></div>';
+      grid.appendChild(card);
+    }
+  }
+
+  function getInvested() {
+    let sum = 0;
+    for (let i = 0; i < stocks.length; i++) {
+      const s = stocks[i];
+      sum += (portfolio[s.id] || 0) * s.price * s.unit;
+    }
+    return sum;
+  }
+
+  function changeQty(id, delta) {
+    let stock = null;
+    for (let i = 0; i < stocks.length; i++) {
+      if (stocks[i].id === id) stock = stocks[i];
+    }
+    const batchCost = stock.price * stock.unit;
+    const current = portfolio[id] || 0;
+    if (delta > 0 && getInvested() + batchCost <= MAX_BUDGET) {
+      portfolio[id] = current + 1;
+    } else if (delta < 0 && current > 0) {
+      portfolio[id] = current - 1;
+    }
+    updateDashboard();
+  }
+
+  function updateDashboard() {
+    renderStocks();
+    const invested = getInvested();
+    const remain = MAX_BUDGET - invested;
+    document.getElementById('investedText').innerText = 'NT$ ' + invested.toLocaleString();
+    document.getElementById('remainText').innerText = 'NT$ ' + remain.toLocaleString();
+    document.getElementById('lossText').innerText = 'NT$ ' + Math.round(invested * 0.2).toLocaleString();
+
+    const list = document.getElementById('holdingList');
+    list.innerHTML = '';
+    let maxRatio = 0;
+    let maxName = '';
+    let count = 0;
+
+    for (let i = 0; i < stocks.length; i++) {
+      const s = stocks[i];
+      const qty = portfolio[s.id] || 0;
+      if (qty > 0) {
+        count++;
+        const val = qty * s.price * s.unit;
+        const ratio = Math.round((val / invested) * 100);
+        if (ratio > maxRatio) { maxRatio = ratio; maxName = s.name; }
+        const row = document.createElement('div');
+        row.className = 'holding-row';
+        row.innerHTML = '<span>' + s.name + ' (' + (qty * s.unit) + ' 股)</span><strong>$' + val.toLocaleString() + ' (' + ratio + '%)</strong>';
+        list.appendChild(row);
+      }
+    }
+
+    const box = document.getElementById('trafficBox');
+    const title = document.getElementById('trafficTitle');
+    const desc = document.getElementById('trafficDesc');
+    box.className = 'traffic-light';
+
+    if (invested === 0) {
+      title.innerText = '⚪ 尚未配置持股';
+      desc.innerText = '請從上方點選「買 1 份」開始建立你的新手投資組合。';
+    } else if (maxRatio >= 70 && count === 1 && maxName.indexOf('ETF') === -1) {
+      box.classList.add('light-red');
+      title.innerText = '🔴 高度集中警告：單一公司佔比達 ' + maxRatio + '%';
+      desc.innerText = '你把大部分資金都押在「' + maxName + '」上！這就像把所有雞蛋放在同一個籃子裡，萬一該產業遇到逆風，資產會劇烈縮水。建議試著搭配不同類型的資產。';
+    } else if (maxRatio >= 60) {
+      box.classList.add('light-yellow');
+      title.innerText = '🟡 集中度偏高提醒：最大部位佔 ' + maxRatio + '%';
+      desc.innerText = '目前「' + maxName + '」佔了你超過六成資金。如果是 ETF 雖然本身已分散，但仍建議保留部分現金或搭配不同屬性標的。';
+    } else {
+      box.classList.add('light-green');
+      title.innerText = '🟢 配置相對分散：最大單一部位僅佔 ' + maxRatio + '%';
+      desc.innerText = '做得不錯！你懂得將資金分散在不同屬性的標的上，能有效降低單一公司突發利空的衝擊。';
+    }
+  }
+
+  function updateApiStatus() {
+    const key = document.getElementById('apiKeyInput').value.trim();
+    const status = document.getElementById('apiStatus');
+    if (key.indexOf('AIza') === 0) {
+      status.innerText = '🟢 已連線 Gemini API';
+      status.style.background = '#2e7d32';
+    } else {
+      status.innerText = '內建教練模式';
+      status.style.background = 'rgba(0,0,0,0.2)';
+    }
+  }
+
+  function appendMsg(text, isUser) {
+    const chat = document.getElementById('chatBox');
+    const div = document.createElement('div');
+    div.className = 'msg ' + (isUser ? 'msg-user' : 'msg-ai');
+    div.innerText = text;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  function askPreset(q) {
+    document.getElementById('userInput').value = q;
+    sendMessage();
+  }
+
+  function getPortfolioSummary() {
+    const invested = getInvested();
+    if (invested === 0) return '目前尚未買入任何股票（現金 10,000 元）。';
+    const items = [];
+    for (let i = 0; i < stocks.length; i++) {
+      const s = stocks[i];
+      if ((portfolio[s.id] || 0) > 0) {
+        items.push(s.name + ' ' + (portfolio[s.id] * s.unit) + '股（$' + (portfolio[s.id] * s.price * s.unit) + '）');
+      }
+    }
+    return '總投入 $' + invested + '，剩餘現金 $' + (MAX_BUDGET - invested) + '，持股明細：' + items.join('、') + '。';
+  }
+
+  function getLocalCoachReply(q) {
+    const summary = getPortfolioSummary();
+    if (q.indexOf('健檢') !== -1) {
+      const invested = getInvested();
+      if (invested === 0) return '你目前還是空手（10,000 元全現金）喔！建議先在左邊點選 1～2 支感興趣的標的，我就能幫你分析風險集中度。';
+      return '【你的組合白話健檢】\n' + summary + '\n\n1. 風險觀察：請注意左方的紅綠燈提示，如果單一公司超過 60%，代表你的心情會完全跟著這家公司的股價起伏。\n2. 新手建議：進場前請確認這筆錢是「三年內用不到的閒錢」，並觀察下方的「下跌 20% 虧損金額」是否在你的心理承受範圍內！';
+    }
+    if (q.indexOf('ETF') !== -1) {
+      return '把買股票想像成「點餐」：\n• 買單一股票（例如台積電）：就像「單點一顆超豪華主菜」，主菜好吃你就大賺，但萬一廚師失手（公司出事），整頓飯就毀了。\n• 買 ETF（例如 0050）：就像「買一個綜合豪華便當」，裡面幫你配好 50 家大公司的菜色，某一道菜不好吃，其他菜還能撐住，適合新手分散風險！';
+    }
+    if (q.indexOf('本益比') !== -1 || q.indexOf('殖利率') !== -1) {
+      return '用生活比喻秒懂這兩個詞：\n• 本益比（回本年數）：假設你花 100 萬開一家每年淨賺 10 萬的飲料店，本益比就是「10 年回本」。數字越高代表越貴，但通常也代表大家看好它未來賺更多。\n• 殖利率（存錢利息）：就像銀行定存利率，代表你買這支股票一年能領回多少「股息百分比」。但記得：領了股息，股價也會跟著扣掉同樣金額，不是白賺的喔！';
+    }
+    if (q.indexOf('明牌') !== -1 || q.indexOf('全壓') !== -1) {
+      return '【防呆警報啟動】千萬不要全壓！\n在股市裡，如果有人真的能百分之百預測飆股，他自己借錢買就好，不會免費告訴你。\n新手最容易犯的錯就是「All-in（全壓）聽來的消息」，一旦跌停板連跑都跑不掉。永遠保留現金、分散配置，才是活下來的第一課！';
+    }
+    return '收到你的問題：「' + q + '」\n\n目前你的模擬帳戶狀態為：' + summary + '\n（提示：若在右上角貼上免費的 Google Gemini API Key，我就能針對這個問題提供更深入的即時 AI 個人化解答！目前為內建離線展示模式。）';
+  }
+
+  async function sendMessage() {
+    const input = document.getElementById('userInput');
+    const text = input.value.trim();
+    if (!text) return;
+    appendMsg(text, true);
+    input.value = '';
+
+    const apiKey = document.getElementById('apiKeyInput').value.trim();
+    if (!apiKey) {
+      setTimeout(function() { appendMsg(getLocalCoachReply(text), false); }, 350);
+      return;
+    }
+
+    appendMsg('AI 教練正在分析你的持股並組織白話文回答...', false);
+    const chatBox = document.getElementById('chatBox');
+    const loadingNode = chatBox.lastChild;
+
+    const systemPrompt = '你是一位專為「完全不懂股票的台灣大學生與新手」設計的「股海防呆教練」。請使用台灣繁體中文，語氣親切、像學長姐或朋友，多用生活化的比喻（如點便當、開飲料店）解釋財經名詞。嚴格禁止報明牌、禁止推薦買賣特定股票、禁止預測漲跌。回答精簡好讀（150字以內），主動結合使用者目前的模擬帳戶狀態給予風險提醒。使用者目前模擬帳戶狀態：' + getPortfolioSummary();
+
+    try {
+      const host = 'https://' + 'generativelanguage.googleapis.com';
+      const path = '/v1beta/models/gemini-2.5-flash:generateContent?key=';
+      const endpoint = host + path + encodeURIComponent(apiKey);
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: systemPrompt + '\n\n使用者問題：' + text }] }]
+        })
+      });
+      const data = await res.json();
+      if (data && data.error) {
+        loadingNode.innerText = 'API 錯誤：' + data.error.message;
+        return;
+      }
+      const reply = data.candidates[0].content.parts[0].text;
+      loadingNode.innerText = reply;
+    } catch (err) {
+      loadingNode.innerText = '連線失敗，已切換回內建離線教練回答：\n\n' + getLocalCoachReply(text);
+    }
+  }
+
+  updateDashboard();
+</script>
+</body>
+</html>
